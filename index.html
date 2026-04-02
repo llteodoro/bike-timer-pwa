@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f0f0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BikeTimer">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Bike Interval Timer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0e;
+    --surface: #1a1a18;
+    --surface2: #222220;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0efe8;
+    --muted: #6b6b68;
+    --dim: #3a3a37;
+    --blue: #378ADD;
+    --blue-dim: rgba(55,138,221,0.15);
+    --green: #1D9E75;
+    --green-dim: rgba(29,158,117,0.15);
+    --red: #E24B4A;
+    --red-dim: rgba(226,75,74,0.15);
+    --amber: #EF9F27;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow: hidden;
+  }
+
+  .app {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 1.25rem 1.25rem 1rem;
+    gap: 0.75rem;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .app-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--dim);
+    transition: background 0.3s;
+  }
+  .status-dot.active { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  /* Main timer display */
+  .timer-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem 1.25rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .timer-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--phase-color, var(--dim));
+    transition: background 0.4s;
+  }
+
+  .phase-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--phase-bg, var(--surface2));
+    color: var(--phase-color, var(--muted));
+    border: 0.5px solid var(--phase-color, var(--border));
+    transition: all 0.3s;
+  }
+
+  .big-time {
+    font-family: var(--mono);
+    font-size: clamp(56px, 14vw, 72px);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .cycle-info {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  .announce {
+    font-size: 12px;
+    color: var(--amber);
+    font-family: var(--mono);
+    min-height: 16px;
+    letter-spacing: 0.06em;
+  }
+
+  /* Progress */
+  .progress-wrap {
+    background: var(--surface2);
+    border-radius: 2px;
+    height: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--phase-color, var(--dim));
+    transition: width 0.9s linear, background 0.4s;
+  }
+
+  /* Phase dots */
+  .dots-row {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 0.5rem;
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--dim);
+    transition: background 0.3s, transform 0.2s;
+  }
+  .dot.done { background: var(--green); }
+  .dot.cur-light { background: var(--blue); transform: scale(1.3); }
+  .dot.cur-heavy { background: var(--red); transform: scale(1.3); }
+  .dot.cur-warm { background: var(--green); transform: scale(1.3); }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+  }
+  .btn {
+    border: 0.5px solid var(--border2);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0 1rem;
+    height: 44px;
+    letter-spacing: 0.06em;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:hover { background: var(--surface2); border-color: var(--border2); }
+  .btn-play {
+    background: var(--blue-dim);
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .btn-play:hover { background: rgba(55,138,221,0.25); }
+  .btn-play.paused {
+    background: var(--green-dim);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .btn-icon { width: 44px; padding: 0; font-size: 16px; }
+
+  /* Config */
+  .config-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .cfg {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 0.6rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cfg label {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .cfg input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    width: 100%;
+  }
+  .cfg input::-webkit-inner-spin-button { opacity: 0.3; }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .leg {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--muted);
+    font-family: var(--mono);
+  }
+  .leg-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  /* Log */
+  .log-wrap {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 0.6rem 0.75rem;
+    overflow: hidden;
+    flex: 1;
+    min-height: 0;
+  }
+  .log-title {
+    font-size: 10px; color: var(--muted);
+    font-family: var(--mono); letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .log-list { display: flex; flex-direction: column; gap: 3px; }
+  .log-entry {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--muted);
+    font-family: var(--mono);
+    border-bottom: 0.5px solid var(--border);
+    padding-bottom: 3px;
+  }
+  .log-entry:last-child { border-bottom: none; }
+
+  /* Install banner */
+  #install-banner {
+    display: none;
+    background: var(--blue-dim);
+    border: 0.5px solid var(--blue);
+    border-radius: 10px;
+    padding: 0.6rem 0.75rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #install-banner.show { display: flex; }
+  #install-banner span { font-size: 12px; color: var(--blue); font-family: var(--mono); }
+  #install-btn {
+    font-family: var(--mono); font-size: 11px;
+    background: var(--blue); color: #fff;
+    border: none; border-radius: 6px;
+    padding: 4px 10px; cursor: pointer; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <span class="app-title">Bike Interval Timer</span>
+    <div class="status-dot" id="status-dot"></div>
+  </div>
+
+  <div id="install-banner">
+    <span>Instalar como app</span>
+    <button id="install-btn">Instalar ↗</button>
+  </div>
+
+  <div class="timer-card" id="timer-card">
+    <div class="phase-badge" id="phase-badge">Aquecimento</div>
+    <div class="big-time" id="big-time">10:00</div>
+    <div class="announce" id="announce"></div>
+    <div class="cycle-info" id="cycle-info">Total: —</div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progress-fill" style="width:100%"></div>
+  </div>
+
+  <div class="dots-row" id="dots-row"></div>
+
+  <div class="controls">
+    <button class="btn btn-play" id="play-btn" onclick="toggleTimer()">▶ INICIAR</button>
+    <button class="btn btn-icon" title="Reset" onclick="resetTimer()">↺</button>
+    <button class="btn btn-icon" title="Pular fase" onclick="skipPhase()">⏭</button>
+  </div>
+
+  <div class="config-section">
+    <div class="cfg">
+      <label>Aquecimento (min)</label>
+      <input type="number" id="warmup" value="10" min="1" max="60" onchange="recalc()">
+    </div>
+    <div class="cfg">
+      <label>Carga leve (seg)</label>
+      <input type="number" id="light-sec" value="120" min="10" max="600" onchange="recalc()">
+    </div>
+    <div class="cfg">
+      <label>Carga pesada (seg)</label>
+      <input type="number" id="heavy-sec" value="120" min="10" max="600" onchange="recalc()">
+    </div>
+    <div class="cfg">
+      <label>Ciclos</label>
+      <input type="number" id="cycles" value="8" min="1" max="30" onchange="recalc()">
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:var(--green)"></div>aquecimento</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--blue)"></div>leve</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--red)"></div>pesado</div>
+  </div>
+
+  <div class="log-wrap">
+    <div class="log-title">Log da sessão</div>
+    <div class="log-list" id="log-list"></div>
+  </div>
+
+</div>
+
+<script>
+// PWA Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// PWA Install
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+document.getElementById('install-btn').addEventListener('click', () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    document.getElementById('install-banner').classList.remove('show');
+    deferredPrompt = null;
+  });
+});
+
+// Web Worker timer — não throttlea quando minimizado
+const worker = new Worker('./timer.worker.js');
+worker.onmessage = () => { if (running) tick(); };
+
+// Timer logic
+let phases = [], currentPhase = 0, timeLeft = 0, totalTime = 0;
+let running = false, log = [], announced = false;
+
+const COLORS = {
+  warmup: { color: 'var(--green)', bg: 'var(--green-dim)', cls: 'cur-warm' },
+  light:  { color: 'var(--blue)',  bg: 'var(--blue-dim)',  cls: 'cur-light' },
+  heavy:  { color: 'var(--red)',   bg: 'var(--red-dim)',   cls: 'cur-heavy' }
+};
+
+function fmt(s) {
+  const m = Math.floor(s / 60), sc = s % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (sc < 10 ? '0' : '') + sc;
+}
+
+function buildPhases() {
+  const warmup = parseInt(document.getElementById('warmup').value) * 60;
+  const light  = parseInt(document.getElementById('light-sec').value);
+  const heavy  = parseInt(document.getElementById('heavy-sec').value);
+  const cyc    = parseInt(document.getElementById('cycles').value);
+  phases = [{ label: 'Aquecimento', duration: warmup, type: 'warmup' }];
+  for (let i = 0; i < cyc; i++) {
+    phases.push({ label: 'Carga Leve',   duration: light, type: 'light', cycle: i+1 });
+    phases.push({ label: 'Carga Pesada', duration: heavy, type: 'heavy', cycle: i+1 });
+  }
+  phases.push({ label: 'Descanso', duration: 120, type: 'warmup' });
+}
+
+function buildDots() {
+  const el = document.getElementById('dots-row');
+  el.innerHTML = '';
+  phases.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    d.id = 'dot-' + i;
+    el.appendChild(d);
+  });
+}
+
+function applyPhaseTheme(type) {
+  const c = COLORS[type] || COLORS.warmup;
+  document.documentElement.style.setProperty('--phase-color', c.color);
+  document.documentElement.style.setProperty('--phase-bg', c.bg);
+}
+
+function render() {
+  if (currentPhase >= phases.length) return;
+  const p = phases[currentPhase];
+  const c = COLORS[p.type];
+  document.getElementById('big-time').textContent = fmt(timeLeft);
+  document.getElementById('phase-badge').textContent = p.label + (p.cycle ? ' · C' + p.cycle : '');
+  applyPhaseTheme(p.type);
+  const pct = Math.max(0, Math.min(100, (timeLeft / totalTime) * 100));
+  document.getElementById('progress-fill').style.width = pct + '%';
+  const total = phases.reduce((a,b) => a + b.duration, 0);
+  document.getElementById('cycle-info').textContent = 'Sessão total: ' + fmt(total);
+  phases.forEach((ph, i) => {
+    const d = document.getElementById('dot-' + i);
+    if (!d) return;
+    if (i < currentPhase) d.className = 'dot done';
+    else if (i === currentPhase) d.className = 'dot ' + COLORS[ph.type].cls;
+    else d.className = 'dot';
+  });
+}
+
+function speak(text) {
+  if ('speechSynthesis' in window) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'pt-BR'; u.rate = 1.05;
+    speechSynthesis.speak(u);
+  }
+}
+
+function addLog(text) {
+  const now = new Date();
+  const ts = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') + ':' + String(now.getSeconds()).padStart(2,'0');
+  log.unshift({ text, ts });
+  if (log.length > 8) log.pop();
+  document.getElementById('log-list').innerHTML =
+    log.map(l => `<div class="log-entry"><span>${l.text}</span><span>${l.ts}</span></div>`).join('');
+}
+
+function nextPhase() {
+  addLog('✓ ' + phases[currentPhase].label);
+  currentPhase++;
+  if (currentPhase >= phases.length) {
+    worker.postMessage('stop'); running = false;
+    document.getElementById('play-btn').textContent = '▶ INICIAR';
+    document.getElementById('play-btn').classList.remove('paused');
+    document.getElementById('big-time').textContent = '00:00';
+    document.getElementById('phase-badge').textContent = 'Concluído';
+    document.getElementById('announce').textContent = 'Excelente sessão!';
+    document.getElementById('status-dot').classList.remove('active');
+    applyPhaseTheme('warmup');
+    speak('Treino concluído! Excelente trabalho!');
+    return;
+  }
+  timeLeft = phases[currentPhase].duration;
+  totalTime = timeLeft;
+  announced = false;
+  document.getElementById('announce').textContent = '';
+  const p = phases[currentPhase];
+  speak(p.label + (p.cycle ? ', ciclo ' + p.cycle : ''));
+  render();
+}
+
+function tick() {
+  timeLeft--;
+  if (timeLeft === 3 && !announced) {
+    announced = true;
+    document.getElementById('announce').textContent = 'Próxima fase em 3...';
+    speak('três, dois, um');
+  }
+  if (timeLeft <= 0) nextPhase();
+  else render();
+}
+
+function toggleTimer() {
+  const btn = document.getElementById('play-btn');
+  if (running) {
+    worker.postMessage('stop'); running = false;
+    btn.textContent = '▶ CONTINUAR';
+    btn.classList.add('paused');
+    document.getElementById('status-dot').classList.remove('active');
+  } else {
+    if (currentPhase >= phases.length) recalc();
+    running = true;
+    btn.textContent = '⏸ PAUSAR';
+    btn.classList.remove('paused');
+    document.getElementById('status-dot').classList.add('active');
+    speak(phases[currentPhase].label);
+    worker.postMessage('start');
+  }
+}
+
+function resetTimer() {
+  worker.postMessage('stop'); running = false; currentPhase = 0; log = [];
+  document.getElementById('log-list').innerHTML = '';
+  document.getElementById('play-btn').textContent = '▶ INICIAR';
+  document.getElementById('play-btn').classList.remove('paused');
+  document.getElementById('announce').textContent = '';
+  document.getElementById('status-dot').classList.remove('active');
+  buildPhases();
+  timeLeft = phases[0].duration; totalTime = timeLeft;
+  render(); buildDots();
+}
+
+function skipPhase() {
+  if (currentPhase >= phases.length) return;
+  worker.postMessage('stop');
+  nextPhase();
+  if (running) worker.postMessage('start');
+}
+
+function recalc() {
+  worker.postMessage('stop'); running = false; currentPhase = 0;
+  document.getElementById('play-btn').textContent = '▶ INICIAR';
+  document.getElementById('play-btn').classList.remove('paused');
+  document.getElementById('announce').textContent = '';
+  document.getElementById('status-dot').classList.remove('active');
+  buildPhases();
+  timeLeft = phases[0].duration; totalTime = timeLeft;
+  render(); buildDots();
+}
+
+recalc();
+</script>
+</body>
+</html>
