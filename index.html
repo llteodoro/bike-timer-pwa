@@ -133,6 +133,86 @@
     letter-spacing: 0.06em;
   }
 
+  /* Mode switch */
+  .mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .mode-btn {
+    height: 34px;
+    border: 0.5px solid var(--border2);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-btn.on {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--amber);
+  }
+
+  /* Seletor de semana (progressão) */
+  .week-switch {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr 1fr 1.3fr;
+    gap: 6px;
+    align-items: center;
+  }
+  .week-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    padding-right: 4px;
+  }
+  .week-btn {
+    height: 30px;
+    border: 0.5px solid var(--border2);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .week-btn.on {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--blue);
+  }
+
+  /* Posição (spinning) */
+  .position {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 6px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    transition: all 0.25s;
+  }
+  .position[hidden] { display: none; }
+  .position.standing {
+    color: var(--amber);
+    border-color: var(--amber);
+    background: rgba(239,159,39,0.12);
+  }
+  .position.seated {
+    color: var(--text);
+    border-color: var(--border2);
+    background: var(--surface2);
+  }
+
   /* Progress */
   .progress-wrap {
     background: var(--surface2);
@@ -207,6 +287,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 6px;
   }
+  .config-section[hidden] { display: none; }
   .cfg {
     background: var(--surface);
     border: 0.5px solid var(--border);
@@ -308,8 +389,22 @@
     <button id="install-btn">Instalar ↗</button>
   </div>
 
+  <div class="mode-switch">
+    <button class="mode-btn on" id="mode-classic" onclick="setMode('classic')">CLÁSSICO</button>
+    <button class="mode-btn" id="mode-spin" onclick="setMode('spin')">SPINNING</button>
+  </div>
+
+  <div class="week-switch">
+    <span class="week-label">SEMANA</span>
+    <button class="week-btn" id="week-w12"  onclick="setWeek('w12')">1–2</button>
+    <button class="week-btn" id="week-w3"   onclick="setWeek('w3')">3</button>
+    <button class="week-btn" id="week-w4"   onclick="setWeek('w4')">4</button>
+    <button class="week-btn" id="week-free" onclick="setWeek('free')">LIVRE</button>
+  </div>
+
   <div class="timer-card" id="timer-card">
     <div class="phase-badge" id="phase-badge">Aquecimento</div>
+    <div class="position" id="position" hidden></div>
     <div class="big-time" id="big-time">10:00</div>
     <div class="announce" id="announce"></div>
     <div class="cycle-info" id="cycle-info">Total: —</div>
@@ -327,22 +422,45 @@
     <button class="btn btn-icon" title="Pular fase" onclick="skipPhase()">⏭</button>
   </div>
 
-  <div class="config-section">
+  <div class="config-section" id="cfg-spin" hidden>
     <div class="cfg">
       <label>Aquecimento (min)</label>
-      <input type="number" id="warmup" value="10" min="1" max="60" onchange="recalc()">
+      <input type="number" id="s-warmup" value="5" min="1" max="30" onchange="manualEdit(this)">
     </div>
     <div class="cfg">
-      <label>Carga leve (seg)</label>
-      <input type="number" id="light-sec" value="120" min="10" max="600" onchange="recalc()">
+      <label>Sentado leve (seg)</label>
+      <input type="number" id="s-seated-light" value="90" min="10" max="600" onchange="manualEdit(this)">
     </div>
     <div class="cfg">
-      <label>Carga pesada (seg)</label>
-      <input type="number" id="heavy-sec" value="120" min="10" max="600" onchange="recalc()">
+      <label>Sentado pesado (seg)</label>
+      <input type="number" id="s-seated-heavy" value="45" min="10" max="600" onchange="manualEdit(this)">
+    </div>
+    <div class="cfg">
+      <label>Em pé pesado (seg)</label>
+      <input type="number" id="s-standing" value="45" min="10" max="600" onchange="manualEdit(this)">
     </div>
     <div class="cfg">
       <label>Ciclos</label>
-      <input type="number" id="cycles" value="8" min="1" max="30" onchange="recalc()">
+      <input type="number" id="s-cycles" value="8" min="1" max="30" onchange="manualEdit(this)">
+    </div>
+  </div>
+
+  <div class="config-section" id="cfg-classic">
+    <div class="cfg">
+      <label>Aquecimento (min)</label>
+      <input type="number" id="warmup" value="10" min="1" max="60" onchange="manualEdit(this)">
+    </div>
+    <div class="cfg">
+      <label>Carga leve (seg)</label>
+      <input type="number" id="light-sec" value="120" min="10" max="600" onchange="manualEdit(this)">
+    </div>
+    <div class="cfg">
+      <label>Carga pesada (seg)</label>
+      <input type="number" id="heavy-sec" value="120" min="10" max="600" onchange="manualEdit(this)">
+    </div>
+    <div class="cfg">
+      <label>Ciclos</label>
+      <input type="number" id="cycles" value="8" min="1" max="30" onchange="manualEdit(this)">
     </div>
   </div>
 
@@ -388,6 +506,26 @@ worker.onmessage = () => { if (running) tick(); };
 // Timer logic
 let phases = [], currentPhase = 0, timeLeft = 0, totalTime = 0;
 let running = false, log = [], announced = false;
+let mode = 'classic';
+try { if (localStorage.getItem('bt-mode') === 'spin') mode = 'spin'; } catch (e) {}
+
+// Progressão semanal: "comprime o leve, expande o pesado".
+// Semanas 1–2 = base de adaptação. O aquecimento não entra na progressão.
+const WEEKS = ['w12', 'w3', 'w4', 'free'];
+const PRESETS = {
+  classic: {
+    w12: { 'light-sec': 120, 'heavy-sec': 120, 'cycles': 6 },
+    w3:  { 'light-sec': 90,  'heavy-sec': 150, 'cycles': 7 },
+    w4:  { 'light-sec': 90,  'heavy-sec': 180, 'cycles': 6 }
+  },
+  spin: {
+    w12: { 's-seated-light': 90, 's-seated-heavy': 45, 's-standing': 45, 's-cycles': 8 },
+    w3:  { 's-seated-light': 75, 's-seated-heavy': 45, 's-standing': 45, 's-cycles': 8 },
+    w4:  { 's-seated-light': 60, 's-seated-heavy': 45, 's-standing': 60, 's-cycles': 8 }
+  }
+};
+let week = 'free';
+try { const w = localStorage.getItem('bt-week'); if (WEEKS.includes(w)) week = w; } catch (e) {}
 
 const COLORS = {
   warmup: { color: 'var(--green)', bg: 'var(--green-dim)', cls: 'cur-warm' },
@@ -400,17 +538,43 @@ function fmt(s) {
   return (m < 10 ? '0' : '') + m + ':' + (sc < 10 ? '0' : '') + sc;
 }
 
+// Lê um campo numérico; valor vazio/inválido vira 1 (evita timer travado em NaN)
+const val = id => Math.max(1, parseInt(document.getElementById(id).value) || 1);
+
 function buildPhases() {
-  const warmup = parseInt(document.getElementById('warmup').value) * 60;
-  const light  = parseInt(document.getElementById('light-sec').value);
-  const heavy  = parseInt(document.getElementById('heavy-sec').value);
-  const cyc    = parseInt(document.getElementById('cycles').value);
+  if (mode === 'spin') return buildSpinPhases();
+  const warmup = val('warmup') * 60;
+  const light  = val('light-sec');
+  const heavy  = val('heavy-sec');
+  const cyc    = val('cycles');
   phases = [{ label: 'Aquecimento', duration: warmup, type: 'warmup' }];
   for (let i = 0; i < cyc; i++) {
     phases.push({ label: 'Carga Leve',   duration: light, type: 'light', cycle: i+1 });
     phases.push({ label: 'Carga Pesada', duration: heavy, type: 'heavy', cycle: i+1 });
   }
   phases.push({ label: 'Descanso', duration: 120, type: 'warmup' });
+}
+
+// Spinning: cada ciclo = recuperação sentado → força sentado → escalada em pé
+function buildSpinPhases() {
+  const cyc = val('s-cycles');
+  phases = [{ label: 'Aquecimento', duration: val('s-warmup') * 60, type: 'warmup', pos: 'seated' }];
+  for (let i = 0; i < cyc; i++) {
+    phases.push({ label: 'Recuperação',     duration: val('s-seated-light'), type: 'light', pos: 'seated',   cycle: i+1, cycleStart: true });
+    phases.push({ label: 'Força sentado',   duration: val('s-seated-heavy'), type: 'heavy', pos: 'seated',   cycle: i+1 });
+    phases.push({ label: 'Escalada em pé',  duration: val('s-standing'),     type: 'heavy', pos: 'standing', cycle: i+1 });
+  }
+  phases.push({ label: 'Desaquecimento', duration: 180, type: 'warmup', pos: 'seated' });
+  phases.forEach((p, i) => { p.cue = cueFor(phases[i-1], p); });
+}
+
+// Frase falada ao entrar numa fase (só no spinning)
+function cueFor(prev, p) {
+  const prefix = p.cycleStart ? 'Ciclo ' + p.cycle + '. ' : '';
+  if (p.pos === 'standing') return prefix + 'Levanta! Carga pesada em pé.';
+  const load = p.type === 'heavy' ? 'Carga pesada' : p.type === 'light' ? 'Carga leve' : p.label;
+  if (prev && prev.pos === 'standing') return prefix + 'Senta! ' + load + '.';
+  return prefix + load + ', sentado.';
 }
 
 function buildDots() {
@@ -436,6 +600,14 @@ function render() {
   const c = COLORS[p.type];
   document.getElementById('big-time').textContent = fmt(timeLeft);
   document.getElementById('phase-badge').textContent = p.label + (p.cycle ? ' · C' + p.cycle : '');
+  const posEl = document.getElementById('position');
+  if (p.pos) {
+    posEl.hidden = false;
+    posEl.textContent = p.pos === 'standing' ? '▲ EM PÉ' : '▼ SENTADO';
+    posEl.className = 'position ' + p.pos;
+  } else {
+    posEl.hidden = true;
+  }
   applyPhaseTheme(p.type);
   const pct = Math.max(0, Math.min(100, (timeLeft / totalTime) * 100));
   document.getElementById('progress-fill').style.width = pct + '%';
@@ -479,6 +651,7 @@ function nextPhase() {
     document.getElementById('phase-badge').textContent = 'Concluído';
     document.getElementById('announce').textContent = 'Excelente sessão!';
     document.getElementById('status-dot').classList.remove('active');
+    document.getElementById('position').hidden = true;
     applyPhaseTheme('warmup');
     speak('Treino concluído! Excelente trabalho!');
     return;
@@ -488,12 +661,19 @@ function nextPhase() {
   announced = false;
   document.getElementById('announce').textContent = '';
   const p = phases[currentPhase];
-  speak(p.label + (p.cycle ? ', ciclo ' + p.cycle : ''));
+  speak(p.cue || (p.label + (p.cycle ? ', ciclo ' + p.cycle : '')));
   render();
 }
 
 function tick() {
   timeLeft--;
+  // Spinning: aviso antecipado de 5s quando a posição vai mudar
+  const cur = phases[currentPhase], next = phases[currentPhase + 1];
+  if (timeLeft === 5 && next && next.pos && cur.pos && next.pos !== cur.pos) {
+    const msg = next.pos === 'standing' ? 'Prepara pra levantar' : 'Prepara pra sentar';
+    document.getElementById('announce').textContent = (next.pos === 'standing' ? '▲ ' : '▼ ') + msg;
+    speak(msg);
+  }
   if (timeLeft === 3 && !announced) {
     announced = true;
     document.getElementById('announce').textContent = 'Próxima fase em 3...';
@@ -516,7 +696,7 @@ function toggleTimer() {
     btn.textContent = '⏸ PAUSAR';
     btn.classList.remove('paused');
     document.getElementById('status-dot').classList.add('active');
-    speak(phases[currentPhase].label);
+    speak(phases[currentPhase].cue || phases[currentPhase].label);
     worker.postMessage('start');
   }
 }
@@ -551,7 +731,48 @@ function recalc() {
   render(); buildDots();
 }
 
-recalc();
+// Preenche os campos do modo atual com o preset da semana (Livre não mexe em nada)
+function applyWeek() {
+  const preset = week !== 'free' && PRESETS[mode][week];
+  if (preset) Object.entries(preset).forEach(([id, v]) => { document.getElementById(id).value = v; });
+  WEEKS.forEach(k => document.getElementById('week-' + k).classList.toggle('on', k === week));
+}
+
+function saveWeek() {
+  try { localStorage.setItem('bt-week', week); } catch (e) {}
+}
+
+function setWeek(w) {
+  week = w;
+  saveWeek();
+  applyWeek();
+  recalc();
+}
+
+// Editou um tempo à mão → sai da progressão e vira Livre (aquecimento não conta)
+function manualEdit(input) {
+  if (week !== 'free' && !input.id.endsWith('warmup')) {
+    week = 'free';
+    saveWeek();
+    applyWeek();
+  }
+  recalc();
+}
+
+function setMode(m) {
+  mode = m;
+  try { localStorage.setItem('bt-mode', m); } catch (e) {}
+  document.getElementById('mode-classic').classList.toggle('on', m === 'classic');
+  document.getElementById('mode-spin').classList.toggle('on', m === 'spin');
+  document.getElementById('cfg-classic').hidden = m !== 'classic';
+  document.getElementById('cfg-spin').hidden = m !== 'spin';
+  log = [];
+  document.getElementById('log-list').innerHTML = '';
+  applyWeek();
+  recalc();
+}
+
+setMode(mode);
 </script>
 </body>
 </html>

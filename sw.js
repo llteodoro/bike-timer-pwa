@@ -1,4 +1,4 @@
-const CACHE = 'bike-timer-v2';
+const CACHE = 'bike-timer-v4';
 const ASSETS = ['./index.html', './manifest.json', './timer.worker.js'];
 
 self.addEventListener('install', e => {
